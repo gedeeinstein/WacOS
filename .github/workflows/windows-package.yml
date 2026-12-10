@@ -1,0 +1,39 @@
+name: Windows package
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up stable Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Add 32-bit Rust target
+        run: rustup target add i686-pc-windows-msvc
+
+      # The Rust build script can use these helper DLLs from bin.
+      - name: Build title-bar helper DLLs
+        shell: cmd
+        run: call build.cmd janelas || exit /b 1
+
+      - name: Build Rust package
+        shell: powershell
+        run: .\rust-teste\build-rust.ps1 -Unica -Zip
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: WacOS-Windows
+          path: rust-teste/dist/WacOS-Rust.zip
+          if-no-files-found: error
+          retention-days: 14
