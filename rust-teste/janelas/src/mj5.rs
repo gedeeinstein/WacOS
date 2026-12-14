@@ -579,6 +579,8 @@ pub unsafe extern "system" fn owner_proc(h: HWND, m: u32, w_: WPARAM, l: LPARAM,
                 }
                 r
             }
+            // Mesa e Dock: preencher, minimizar ou nada no lugar do zoom (o padrão continua o zoom abaixo)
+            WM_NCLBUTTONDBLCLK if w_.0 as u32 == HTCAPTION && !i.custom && comum::ampliacao::duplo_clique_barra(i.owner, i.style as u32) => LRESULT(0),
             WM_NCLBUTTONDBLCLK if w_.0 as u32 == HTCAPTION && i.style as u32 & WS_MAXIMIZEBOX.0 != 0 && !i.custom => {
                 // sem o botão de maximizar do Windows: o duplo clique na barra continua maximizando
                 toggle_zoom(i);
@@ -763,6 +765,7 @@ pub fn attach(h: HWND, mode: i32) {
             i.overlay = CreateWindowExW(WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("MacJanelaBarra"), w!(""), WS_POPUP, 0, 0, 1, 1, h, None, g_mod(), None).unwrap_or_default();
         }
         if !i.overlay.0.is_null() {
+            limpa_fundo_auxiliar(i.overlay);
             comum::util::set_wlp(i.overlay, GWLP_USERDATA, ip as isize);
             i.fast_until = tick().wrapping_add(900);
             SetTimer(i.overlay, 1, 16, None);
